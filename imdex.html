@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Lo Coffee — кофейня</title>
+<meta name="description" content="Le Lo Coffee — авторский кофе, десерты и уютная атмосфера.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a0f09;--coffee:#3a2113;--kraft:#c8955a;--cream:#f3e7d3;--duck:#f4c542;--muted:#b9a58d;--line:rgba(243,231,211,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--cream);font-family:'Manrope',system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:700;line-height:1.1}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--duck);outline-offset:3px}
+
+/* ---------- 3D intro ---------- */
+#intro{position:relative;height:800vh}
+#stage{position:fixed;inset:0;z-index:1}
+#stage canvas{display:block;width:100%;height:100%}
+#fade{position:fixed;inset:0;z-index:2;background:var(--coffee);opacity:0;pointer-events:none}
+.cap{position:fixed;z-index:3;left:0;right:0;text-align:center;pointer-events:none;opacity:0;padding:0 24px}
+.cap h1{font-size:clamp(3rem,10vw,8rem);letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.45)}
+.cap h2{font-size:clamp(1.8rem,5vw,3.6rem);text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.cap p{margin-top:12px;color:var(--cream);opacity:.85;font-size:clamp(1rem,2vw,1.25rem);text-shadow:0 2px 20px rgba(0,0,0,.6)}
+#c1{top:7vh}#c2{top:9vh}#c3{bottom:12vh}
+#hint{position:fixed;z-index:3;bottom:28px;left:50%;transform:translateX(-50%);font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .4s}
+#hint i{width:22px;height:36px;border:2px solid var(--muted);border-radius:12px;position:relative}
+#hint i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:var(--duck);animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(12px)}}
+#loader{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;font-family:'Fraunces',serif;font-size:1.6rem;transition:opacity .6s}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(20px,5vw,60px);transform:translateY(-100%);transition:transform .5s,background .3s}
+nav.show{transform:none;background:rgba(26,15,9,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav b{font-family:'Fraunces',serif;font-size:1.35rem}
+nav b span{color:var(--duck)}
+nav div{display:flex;gap:28px;font-weight:500;font-size:.95rem}
+nav div a:hover{color:var(--duck)}
+
+/* ---------- content ---------- */
+main{position:relative;z-index:5;background:linear-gradient(var(--coffee),var(--bg) 380px)}
+section{padding:clamp(70px,10vw,130px) clamp(20px,5vw,60px);max-width:1240px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap;margin-bottom:40px}
+.head h2{font-size:clamp(2.4rem,6vw,4.6rem)}
+.head p{max-width:420px;color:var(--muted)}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:34px}
+.tabs button{font:inherit;font-weight:500;color:var(--cream);background:transparent;border:1px solid var(--line);padding:10px 20px;border-radius:40px;cursor:pointer;transition:.25s}
+.tabs button:hover{border-color:var(--kraft)}
+.tabs button.on{background:var(--duck);color:#2a1a0a;border-color:var(--duck)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
+.card{position:relative;background:linear-gradient(160deg,#2c190f,#21130b);border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:250px;overflow:hidden;transition:transform .3s,border-color .3s}
+.card:hover{transform:translateY(-6px);border-color:var(--kraft)}
+.card .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:2rem;background:radial-gradient(circle at 30% 30%,var(--kraft),#8a5a2b)}
+.card h3{font-size:1.45rem}
+.card p{color:var(--muted);font-size:.95rem;flex:1}
+.card .row{display:flex;justify-content:space-between;align-items:center}
+.card .price{font-family:'Fraunces',serif;font-size:1.5rem;color:var(--duck)}
+.card .size{font-size:.85rem;color:var(--muted)}
+.card.hide{display:none}
+.about{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.about h2{font-size:clamp(2.2rem,5vw,3.8rem);margin-bottom:22px}
+.about p{color:var(--muted);margin-bottom:16px;max-width:52ch}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stats div{border:1px solid var(--line);border-radius:22px;padding:28px}
+.stats b{display:block;font-family:'Fraunces',serif;font-size:2.8rem;color:var(--duck)}
+.stats span{color:var(--muted);font-size:.95rem}
+.contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.contacts div{border-top:2px solid var(--kraft);padding-top:18px}
+.contacts h3{font-size:1.3rem;margin-bottom:8px}
+.contacts p{color:var(--muted)}
+footer{text-align:center;padding:40px 20px;color:var(--muted);border-top:1px solid var(--line);font-size:.9rem}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .8s}
+.rv.in{opacity:1;transform:none}
+@media(max-width:800px){.about{grid-template-columns:1fr;gap:36px}nav div{gap:16px;font-size:.85rem}}
+/* бейджи и кнопка на главном экране */
+.badges{position:fixed;inset:0;z-index:3;pointer-events:none}
+.badges span{position:absolute;padding:10px 18px;border-radius:40px;background:rgba(26,15,9,.7);border:1px solid var(--line);font-weight:500;font-size:.95rem;animation:fl 5s ease-in-out infinite}
+.badges span:nth-child(1){left:6vw;top:38vh}.badges span:nth-child(2){right:6vw;top:48vh;animation-delay:-2s}.badges span:nth-child(3){left:10vw;top:68vh;animation-delay:-3.5s}
+@keyframes fl{50%{transform:translateY(-12px)}}
+.skip{position:fixed;z-index:4;right:clamp(16px,4vw,48px);bottom:28px;font-size:.9rem;color:var(--muted);padding:10px 18px;border:1px solid var(--line);border-radius:40px;background:rgba(26,15,9,.55);transition:color .3s,border-color .3s}
+.skip:hover{color:var(--duck);border-color:var(--duck)}
+@media(max-width:800px){.badges span{display:none}}
+/* карточки 3D-стаканов */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}
+.pcard{background:linear-gradient(160deg,#2c190f,#1f120a);border:1px solid var(--line);border-radius:26px;overflow:hidden;transition:border-color .3s}
+.pcard:hover{border-color:var(--kraft)}
+.view{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 55%,rgba(244,197,66,.2),transparent 62%),radial-gradient(circle at 50% 105%,#5a3720,transparent 70%)}
+.view canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.view canvas:active{cursor:grabbing}
+.tip{position:absolute;top:14px;right:14px;font-size:.8rem;padding:6px 12px;border-radius:30px;background:rgba(0,0,0,.4);border:1px solid var(--line);pointer-events:none}
+.pi{padding:8px 26px 26px;display:flex;flex-direction:column;gap:10px}
+.pi h3{font-size:1.45rem}.pi p{color:var(--muted);font-size:.95rem}
+.sw{display:flex;gap:8px;min-height:22px}
+.sw button{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw button.on{border-color:var(--duck)}
+.pi .row{display:flex;justify-content:space-between;align-items:center}
+.pi .price{font-family:'Fraunces',serif;font-size:1.5rem;color:var(--duck)}
+.pi .size{font-size:.85rem;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="loader">Le Lo Coffee…</div>
+
+<nav id="nav">
+  <b>Le Lo <span>Coffee</span></b>
+  <div><a href="#menu">Меню</a><a href="#cups">Стаканы</a><a href="#about">О нас</a><a href="#contacts">Контакты</a></div>
+</nav>
+
+<div id="intro">
+  <div id="stage"></div>
+  <div id="fade"></div>
+  <div class="cap" id="c1"><h1>Le Lo Coffee</h1><p>Кофе, который хочется держать в руках</p></div>
+  <div class="cap" id="c2"><h2>Откройте крышку</h2><p>Всё самое вкусное — внутри</p></div>
+  <div class="cap" id="c3"><h2>Аромат, который будит</h2><p>Свежая обжарка, бархатная пенка, горячий пар</p></div>
+  <div class="badges" id="badges"><span>☕ 100% арабика</span><span>🔥 Свежая обжарка</span><span>🦆 Сделано с душой</span></div>
+  <a class="skip" id="skip" href="#menu">Пропустить</a>
+  <div id="hint"><i></i>Листайте вниз</div>
+</div>
+
+<main>
+  <section id="menu">
+    <div class="head rv">
+      <h2>Меню</h2>
+      <p>Зёрна обжариваем небольшими партиями, десерты печём каждое утро. Выбирайте, что по настроению.</p>
+    </div>
+    <div class="tabs rv" id="tabs" role="tablist"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="cups">
+    <div class="head rv">
+      <h2>Выберите свой стакан</h2>
+      <p>Один и тот же кофе, разная подача. Покрутите стакан мышкой или пальцем и выберите, как вам удобнее.</p>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+  </section>
+
+  <section id="about" class="about">
+    <div class="rv">
+      <h2>Уютно, как в любимой чашке</h2>
+      <p>Le Lo — это маленькая кофейня, где к каждому стакану относятся как к произведению искусства. Наш талисман — утёнок в чашке: он напоминает, что кофе должен приносить радость.</p>
+      <p>Мы работаем с проверенными фермерами, готовим на свежеобжаренных зёрнах и всегда подскажем, какой напиток подойдёт именно вам.</p>
+    </div>
+    <div class="stats rv">
+      <div><b>12</b><span>сортов зерна</span></div>
+      <div><b>30+</b><span>позиций в меню</span></div>
+      <div><b>7:30</b><span>открываемся каждый день</span></div>
+      <div><b>100%</b><span>арабика в эспрессо</span></div>
+    </div>
+  </section>
+
+  <section id="contacts">
+    <div class="head rv"><h2>Заходите в гости</h2></div>
+    <div class="contacts rv">
+      <div><h3>Адрес</h3><p>ул. Примерная, 10<br>вставьте свой адрес</p></div>
+      <div><h3>Часы работы</h3><p>Пн–Пт: 7:30 – 21:00<br>Сб–Вс: 9:00 – 22:00</p></div>
+      <div><h3>Связь</h3><p>+380 00 000 00 00<br>hello@lelocoffee.com<br>Instagram: @lelocoffee</p></div>
+    </div>
+  </section>
+  <footer>© <span id="y"></span> Le Lo Coffee. Все права защищены.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+/* =================== МЕНЮ (редактируйте здесь) =================== */
+const CUR = '₴';
+const MENU = [
+  {c:'Кофе',i:'☕',n:'Эспрессо',d:'Насыщенный, с плотной золотистой крема.',s:'30 мл',p:50},
+  {c:'Кофе',i:'☕',n:'Американо',d:'Чистый вкус зёрен, мягкая горчинка.',s:'250 мл',p:60},
+  {c:'Кофе',i:'🥛',n:'Капучино',d:'Эспрессо, бархатное молоко и воздушная пенка.',s:'200 мл',p:75},
+  {c:'Кофе',i:'🥛',n:'Латте',d:'Нежный молочный кофе для спокойного утра.',s:'300 мл',p:85},
+  {c:'Кофе',i:'🥛',n:'Флэт уайт',d:'Двойной эспрессо и тонкая молочная текстура.',s:'180 мл',p:85},
+  {c:'Кофе',i:'🍯',n:'Раф',d:'Сливки, ваниль и карамельная сладость.',s:'300 мл',p:95},
+  {c:'Авторские',i:'🦆',n:'Утёнок Le Lo',d:'Фирменный латте с мёдом, корицей и лёгким цитрусом.',s:'300 мл',p:110},
+  {c:'Авторские',i:'🥥',n:'Кокосовый латте',d:'Эспрессо на кокосовом молоке с карамелью.',s:'300 мл',p:105},
+  {c:'Авторские',i:'🧊',n:'Бамбл',d:'Холодный эспрессо с апельсиновым фрешем и льдом.',s:'300 мл',p:110},
+  {c:'Не кофе',i:'🍫',n:'Горячий шоколад',d:'Густой, на бельгийском шоколаде.',s:'250 мл',p:90},
+  {c:'Не кофе',i:'🍵',n:'Матча латте',d:'Японская матча и тёплое молоко.',s:'300 мл',p:100},
+  {c:'Не кофе',i:'🫖',n:'Чай в чайнике',d:'Чёрный, зелёный, фруктовый или травяной.',s:'500 мл',p:80},
+  {c:'Десерты',i:'🥐',n:'Круассан',d:'Хрустящий, масляный, с миндальным кремом.',s:'90 г',p:70},
+  {c:'Десерты',i:'🍰',n:'Чизкейк',d:'Классический Нью-Йорк с ягодным соусом.',s:'120 г',p:120},
+  {c:'Десерты',i:'🍪',n:'Печенье с шоколадом',d:'Мягкое внутри, с кусочками тёмного шоколада.',s:'70 г',p:50},
+  {c:'Десерты',i:'🧁',n:'Маффин',d:'Каждый день новый вкус — спросите у бариста.',s:'110 г',p:65}
+];
+document.getElementById('y').textContent = new Date().getFullYear();
+const cats = ['Все', ...new Set(MENU.map(m => m.c))];
+const tabs = document.getElementById('tabs'), grid = document.getElementById('grid');
+grid.innerHTML = MENU.map(m => `<article class="card" data-c="${m.c}"><div class="ic">${m.i}</div><h3>${m.n}</h3><p>${m.d}</p><div class="row"><span class="price">${m.p} ${CUR}</span><span class="size">${m.s}</span></div></article>`).join('');
+cats.forEach((c, k) => {
+  const b = document.createElement('button'); b.textContent = c; if (!k) b.className = 'on';
+  b.onclick = () => {
+    tabs.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    grid.querySelectorAll('.card').forEach(el => el.classList.toggle('hide', c !== 'Все' && el.dataset.c !== c));
+  };
+  tabs.appendChild(b);
+});
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), {threshold:.15});
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+/* =================== 3D СЦЕНА =================== */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 3));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a0f09);
+scene.fog = new THREE.Fog(0x1a0f09, 9, 22);
+// окружение для реалистичных отражений (софтбоксы)
+function makeEnv(r){
+  const pm = new THREE.PMREMGenerator(r), es = new THREE.Scene();
+  const [c, g] = mkCanvas(8, 256), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#6b4a33'); gr.addColorStop(.5, '#2a170e'); gr.addColorStop(1, '#120a06'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+  es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), side:THREE.BackSide})));
+  const panel = (w, h, x, y, z, v, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(v), side:THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(8, 5, 6, 6, 6, 6, '#fff3e0'); panel(3, 8, -8, 2, 3, 4, '#ffe2b0'); panel(10, 2, 0, 8, -6, 5, '#ffffff');
+  const t = pm.fromScene(es, .03).texture; pm.dispose(); return t;
+}
+scene.environment = makeEnv(renderer);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
+
+// свет
+scene.add(new THREE.HemisphereLight(0xffe7c8, 0x2a170e, 0.9));
+const key = new THREE.DirectionalLight(0xfff0dc, 2.2);
+key.position.set(4, 8, 5); key.castShadow = true;
+key.shadow.mapSize.set(4096, 4096);
+Object.assign(key.shadow.camera, {left:-6, right:6, top:6, bottom:-6, near:1, far:25});
+key.shadow.bias = -0.0005; scene.add(key);
+const rim = new THREE.PointLight(0xf4c542, 18, 14); rim.position.set(-4, 3, -3); scene.add(rim);
+const glow = new THREE.PointLight(0xff9a4d, 0, 6); glow.position.set(0, 2.2, 0); scene.add(glow);
+
+// canvas-утилиты
+function mkCanvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function tex(c, srgb = true){ const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); return t; }
+
+// текстура стакана: крафт + логотип
+function drawLogo(g, cx, cy, s, ink = '#120c08', foam = '#c8955a'){
+  g.save(); g.translate(cx, cy); g.scale(s, s);
+  g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round';
+  // чашка-миска
+  g.beginPath(); g.moveTo(-95, 5); g.bezierCurveTo(-95, 95, -45, 105, 0, 105); g.bezierCurveTo(50, 105, 95, 95, 95, 5); g.closePath(); g.fill();
+  // ободок и пена
+  g.beginPath(); g.ellipse(0, 0, 100, 28, 0, 0, Math.PI * 2); g.fillStyle = foam; g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(0, 0, 66, 15, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(8, 0, 22, 0, Math.PI * 1.6); g.stroke();
+  // ручка-хвост
+  g.beginPath(); g.moveTo(98, 0); g.bezierCurveTo(140, -12, 150, 30, 110, 40); g.stroke();
+  // голова утёнка
+  g.beginPath(); g.moveTo(-70, -10); g.bezierCurveTo(-95, -60, -60, -95, -25, -88); g.bezierCurveTo(5, -80, 10, -40, 20, -22); g.stroke();
+  g.beginPath(); g.moveTo(-72, -52); g.lineTo(-100, -48); g.lineTo(-74, -38); g.stroke(); // клюв
+  g.fillStyle = ink; g.beginPath(); g.arc(-52, -58, 5, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+const CW = 4096, CH = 1820; // 4K-текстура стакана
+const [cupC, cg] = mkCanvas(CW, CH);
+function drawFront(){
+  cg.fillStyle = '#c4915a'; cg.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 60000; i++){ cg.fillStyle = `rgba(${Math.random()<.5?'90,55,25':'255,225,180'},${Math.random()*.08})`; cg.fillRect(Math.random()*CW, Math.random()*CH, 2+Math.random()*5, 1+Math.random()*3); }
+  [0, CW].forEach(x => {
+    drawLogo(cg, x, 720, 4.0);
+    cg.fillStyle = '#120c08'; cg.textAlign = 'center';
+    cg.font = '700 240px Fraunces, Georgia, serif'; cg.fillText('Le Lo', x, 1300); cg.fillText('Coffee', x, 1560);
+  });
+}
+drawFront();
+const [bmC, bg] = mkCanvas(1024, 1024); // фактура бумаги
+for (let i = 0; i < 40000; i++){ const v = 100 + Math.random() * 120 | 0; bg.fillStyle = `rgb(${v},${v},${v})`; bg.fillRect(Math.random()*1024, Math.random()*1024, 2, 2); }
+const bump = new THREE.CanvasTexture(bmC); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(6, 3);
+const cupTex = tex(cupC);
+
+// латте-арт
+const [latC, lg] = mkCanvas(512, 512);
+const grd = lg.createRadialGradient(256, 256, 20, 256, 256, 256);
+grd.addColorStop(0, '#b97a45'); grd.addColorStop(.7, '#7a4a26'); grd.addColorStop(1, '#4a2a14');
+lg.fillStyle = grd; lg.fillRect(0, 0, 512, 512);
+lg.strokeStyle = '#f3dfc0'; lg.lineCap = 'round';
+for (let k = 0; k < 7; k++){ lg.lineWidth = 26 - k * 3; lg.globalAlpha = .9; lg.beginPath();
+  for (let a = 0; a < Math.PI * 7; a += .05){ const r = 12 + a * 11 + Math.sin(a * 3) * 3 - k * 0; const x = 256 + Math.cos(a + k) * r * (1 - 0.0), y = 256 + Math.sin(a + k) * r; a ? lg.lineTo(x, y) : lg.moveTo(x, y); }
+  if (k === 0) lg.stroke(); }
+lg.globalAlpha = 1; lg.lineWidth = 14; lg.strokeStyle = '#f7e8cf';
+lg.beginPath(); for (let a = 0; a < Math.PI * 6; a += .05){ const r = 8 + a * 10; const x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r; a ? lg.lineTo(x, y) : lg.moveTo(x, y); } lg.stroke();
+const latTex = tex(latC);
+
+// стакан
+const cup = new THREE.Group(); scene.add(cup);
+const H0 = -1.2, H1 = 1.2, R0 = 0.72, R1 = 1.0;
+const prof = []; for (let i = 0; i <= 16; i++){ const t = i / 16; prof.push(new THREE.Vector2(R0 + (R1 - R0) * t, H0 + (H1 - H0) * t)); }
+const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 192), new THREE.MeshStandardMaterial({map:cupTex, bumpMap:bump, bumpScale:.8, roughness:.85, envMapIntensity:.35, side:THREE.DoubleSide}));
+body.castShadow = body.receiveShadow = true; cup.add(body);
+const inner = new THREE.Mesh(new THREE.LatheGeometry(prof.map(v => new THREE.Vector2(v.x - .04, v.y)), 64), new THREE.MeshStandardMaterial({color:0xf5efe6, roughness:.7, side:THREE.BackSide}));
+cup.add(inner);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(R0 - .02, R0 - .03, .22, 64, 1, true), new THREE.MeshStandardMaterial({color:0xf5efe6, roughness:.6}));
+base.position.y = H0 - .08; base.castShadow = true; cup.add(base);
+const rimM = new THREE.Mesh(new THREE.TorusGeometry(R1 - .02, .045, 16, 96), new THREE.MeshStandardMaterial({color:0xf5efe6, roughness:.5}));
+rimM.rotation.x = Math.PI / 2; rimM.position.y = H1; cup.add(rimM);
+const coffee = new THREE.Mesh(new THREE.CircleGeometry(R1 - .09, 64), new THREE.MeshStandardMaterial({map:latTex, roughness:.25, metalness:.1}));
+coffee.rotation.x = -Math.PI / 2; coffee.position.y = H1 - .22; cup.add(coffee);
+
+// крышка
+const lid = new THREE.Group(); cup.add(lid);
+const lp = [[1.12,0],[1.12,.1],[1.06,.12],[1.02,.2],[.99,.2],[.99,.26],[.84,.26],[.8,.3],[.2,.3],[.18,.28]].map(p => new THREE.Vector2(...p));
+const lidMat = new THREE.MeshPhysicalMaterial({color:0x0e0e0e, roughness:.35, clearcoat:.6, side:THREE.DoubleSide});
+const lidM = new THREE.Mesh(new THREE.LatheGeometry(lp, 192), lidMat); lidM.castShadow = true; lid.add(lidM);
+const tab = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .22), lidMat); tab.position.set(-.45, .34, -.2); tab.rotation.y = .5; lid.add(tab);
+const sip = new THREE.Mesh(new THREE.TorusGeometry(.17, .03, 8, 32), lidMat); sip.rotation.x = Math.PI / 2; sip.position.set(.35, .3, .1); lid.add(sip);
+lid.position.y = H1 - .03;
+
+// пол
+const [flC, fg] = mkCanvas(1024, 1024);
+fg.fillStyle = '#2b1a10'; fg.fillRect(0, 0, 1024, 1024);
+for (let i = 0; i < 8; i++){ fg.fillStyle = i % 2 ? '#35201a' : '#2a190f'; fg.fillRect(0, i * 128, 1024, 128); fg.fillStyle = 'rgba(0,0,0,.45)'; fg.fillRect(0, i * 128, 1024, 3); }
+for (let i = 0; i < 700; i++){ fg.fillStyle = `rgba(0,0,0,${Math.random()*.12})`; fg.fillRect(Math.random()*1024, Math.random()*1024, 100+Math.random()*300, 1); }
+const flT = tex(flC); flT.wrapS = flT.wrapT = THREE.RepeatWrapping; flT.repeat.set(2, 2);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({map:flT, roughness:.7, envMapIntensity:.3}));
+floor.rotation.x = -Math.PI / 2; floor.position.y = H0 - .2; floor.receiveShadow = true; scene.add(floor);
+
+// кофейные зёрна
+const beanG = new THREE.SphereGeometry(.12, 14, 10); beanG.scale(1, .62, 1.5);
+const beanM = new THREE.MeshStandardMaterial({color:0x4a2514, roughness:.45, envMapIntensity:.7});
+const N = 260, beans = new THREE.InstancedMesh(beanG, beanM, N), d = new THREE.Object3D();
+for (let i = 0; i < N; i++){
+  const a = Math.random() * Math.PI * 2, r = 1.5 + Math.pow(Math.random(), 1.6) * 6;
+  d.position.set(Math.cos(a) * r, H0 - .2 + .06, Math.sin(a) * r);
+  d.rotation.set((Math.random() - .5) * .5, Math.random() * 6.28, (Math.random() - .5) * .5);
+  const s = .8 + Math.random() * .5; d.scale.set(s, s, s); d.updateMatrix(); beans.setMatrixAt(i, d.matrix);
+}
+beans.castShadow = beans.receiveShadow = true; scene.add(beans);
+
+// пар
+const [stC, sg] = mkCanvas(128, 128);
+const sgr = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
+sgr.addColorStop(0, 'rgba(255,255,255,.9)'); sgr.addColorStop(.5, 'rgba(255,255,255,.3)'); sgr.addColorStop(1, 'rgba(255,255,255,0)');
+sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
+const stTex = tex(stC, false);
+const puffs = [];
+for (let i = 0; i < 46; i++){
+  const m = new THREE.SpriteMaterial({map:stTex, transparent:true, depthWrite:false, opacity:0});
+  const s = new THREE.Sprite(m); scene.add(s);
+  puffs.push({s, t:Math.random(), x:(Math.random() - .5) * 1.2, z:(Math.random() - .5) * 1.2, sp:.18 + Math.random() * .14, ph:Math.random() * 6});
+}
+
+/* ---------- плюшки главного экрана ---------- */
+const FN = 70, fb = new THREE.InstancedMesh(beanG, beanM, FN), fd = [];
+for (let i = 0; i < FN; i++) fd.push({a:Math.random()*6.28, r:2.4+Math.random()*3.4, y:-.6+Math.random()*4.6, sp:.1+Math.random()*.25, rx:Math.random()*6, ry:Math.random()*6, s:.9+Math.random()*1.2});
+scene.add(fb);
+const DN = 260, dp = new Float32Array(DN * 3);
+for (let i = 0; i < DN; i++){ dp[i*3] = (Math.random()-.5)*12; dp[i*3+1] = Math.random()*6.5-1.5; dp[i*3+2] = (Math.random()-.5)*8-1; }
+const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+const dust = new THREE.Points(dg, new THREE.PointsMaterial({map:stTex, color:0xf4c542, size:.18, transparent:true, opacity:.55, depthWrite:false, blending:THREE.AdditiveBlending}));
+scene.add(dust);
+const badges = document.getElementById('badges'), skip = document.getElementById('skip');
+let mx = 0, my = 0, sx = 0, sy = 0;
+addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
+
+/* =================== АНИМАЦИЯ ПО СКРОЛЛУ =================== */
+const intro = document.getElementById('intro'), fade = document.getElementById('fade'), nav = document.getElementById('nav');
+const caps = [[document.getElementById('c1'), 0, .0, .14, .2], [document.getElementById('c2'), .2, .26, .4, .46], [document.getElementById('c3'), .5, .56, .66, .72]];
+const hint = document.getElementById('hint');
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const L = (a, b, t) => a + (b - a) * t;
+let target = 0, cur = 0, portrait = false;
+function onScroll(){ const max = intro.offsetHeight - innerHeight; target = Math.min(1, Math.max(0, scrollY / max)); }
+addEventListener('scroll', onScroll, {passive:true}); onScroll();
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); portrait = w / h < 1; }
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock(), look = new THREE.Vector3();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05), time = clock.elapsedTime;
+  cur += (target - cur) * (1 - Math.pow(.001, dt)); // плавное сглаживание
+  const p = cur, k = portrait ? 1.55 : 1;
+
+  // стакан: вращение, подъём крышки
+  cup.rotation.y = L(-.7, .25, ss(0, .2, p)) + Math.sin(time * .5) * .03;
+  const open = ss(.2, .46, p);
+  lid.position.set(open * 1.6, H1 - .03 + open * 3.4, open * -.6);
+  lid.rotation.set(open * .9, open * 1.2, open * -.7);
+
+  // камера: ключевые кадры
+  const a = ss(0, .2, p), b = ss(.2, .46, p), c = ss(.46, .72, p), e = ss(.72, .93, p);
+  let px = 0, py = L(.3, .9, a), pz = L(7.4, 6.4, a) * k, ty = L(0, .2, a);
+  py = L(py, 3, b); pz = L(pz, 6 * k, b); ty = L(ty, .6, b);
+  py = L(py, 4.4, c); pz = L(pz, 2.8 * k, c); ty = L(ty, 0.9, c);
+  py = L(py, 1.35, e); pz = L(pz, .25, e); ty = L(ty, .95, e);
+  camera.position.set(px + sx * .6 * (1 - c), py - sy * .3 * (1 - c), pz); look.set(0, ty, 0); camera.lookAt(look);
+  camera.fov = L(38, 58, e); camera.updateProjectionMatrix();
+  glow.intensity = open * 14 * (1 - e * .4);
+
+  // пар
+  puffs.forEach(o => {
+    o.t += dt * o.sp; if (o.t > 1) o.t -= 1;
+    const t = o.t, ph = o.ph + time * .8;
+    o.s.position.set(o.x * (.35 + t * .5) + Math.sin(ph + t * 5) * .22 * t, H1 - .1 + t * 3.1, o.z * (.35 + t * .5) + Math.cos(ph + t * 4) * .22 * t);
+    const sc = .5 + t * 1.6; o.s.scale.set(sc, sc, 1);
+    o.s.material.opacity = open * Math.sin(t * Math.PI) * .32 * (1 - e * .6);
+  });
+
+  // парение зёрен, пыль, бейджи
+  sx += (mx - sx) * Math.min(1, dt * 3); sy += (my - sy) * Math.min(1, dt * 3);
+  const hid = 1 - ss(.35, .6, p);
+  fd.forEach((o, i) => { const an = o.a + time * o.sp * .35; d.position.set(Math.cos(an) * o.r, o.y + Math.sin(time * o.sp * 2 + o.rx) * .3, Math.sin(an) * o.r * .5 - 1.6); d.rotation.set(o.rx + time * o.sp, o.ry + time * o.sp * .8, 0); d.scale.setScalar(o.s * hid + .0001); d.updateMatrix(); fb.setMatrixAt(i, d.matrix); });
+  fb.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < DN; i++){ dp[i*3+1] += dt * .12; if (dp[i*3+1] > 5) dp[i*3+1] = -1.5; dp[i*3] += Math.sin(time + i) * dt * .02; }
+  dg.attributes.position.needsUpdate = true; dust.material.opacity = .55 * (1 - e * .8);
+  badges.style.opacity = 1 - ss(.08, .18, p);
+  skip.style.opacity = 1 - ss(.85, .95, p); skip.style.pointerEvents = p > .93 ? 'none' : 'auto';
+
+  // подписи и переход
+  caps.forEach(([el, a0, a1, a2, a3]) => el.style.opacity = (a0 === 0 ? 1 : ss(a0, a1, p)) * (1 - ss(a2, a3, p)));
+  hint.style.opacity = 1 - ss(0, .04, p);
+  fade.style.opacity = ss(.82, .98, p);
+  nav.classList.toggle('show', p > .985);
+  const done = target > .995 && cur > .99;
+  stage.style.visibility = fade.style.visibility = done ? 'hidden' : 'visible';
+  if (!done) renderer.render(scene, camera);
+}
+frame();
+document.fonts.load('700 120px Fraunces').then(() => { drawFront(); cupTex.needsUpdate = true; });
+addEventListener('load', () => { const l = document.getElementById('loader'); l.style.opacity = 0; setTimeout(() => l.remove(), 700); });
+</script>
+<script>
+/* =================== 3D-КАРТОЧКИ СТАКАНОВ (редактируйте VARIANTS) =================== */
+(function(){
+const W = 800; // разрешение превью каждой карточки
+const r2 = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+r2.setPixelRatio(1); r2.setSize(W, W, false);
+r2.toneMapping = THREE.ACESFilmicToneMapping; r2.toneMappingExposure = 1.1;
+const s2 = new THREE.Scene(); s2.environment = makeEnv(r2);
+const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 1.6, 9.5); cam.lookAt(0, .45, 0);
+s2.add(new THREE.HemisphereLight(0xffe7c8, 0x2a170e, .5));
+const kl = new THREE.DirectionalLight(0xfff0dc, 2.4); kl.position.set(3, 6, 5); s2.add(kl);
+const rl = new THREE.PointLight(0xf4c542, 14, 14); rl.position.set(-4, 2, -3); s2.add(rl);
+// мягкая тень под стаканом
+const [shC, sh] = mkCanvas(256, 256), sgr2 = sh.createRadialGradient(128, 128, 0, 128, 128, 128);
+sgr2.addColorStop(0, 'rgba(0,0,0,.6)'); sgr2.addColorStop(1, 'rgba(0,0,0,0)'); sh.fillStyle = sgr2; sh.fillRect(0, 0, 256, 256);
+const blob = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shC), transparent:true, depthWrite:false}));
+blob.rotation.x = -Math.PI / 2; blob.position.y = -1.29; s2.add(blob);
+
+const std = (c, r = .6, m = 0, e = 1) => new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m, envMapIntensity:e});
+const gl = (c = 0xffffff, o = .28) => new THREE.MeshPhysicalMaterial({color:c, transparent:true, opacity:o, roughness:.04, clearcoat:1, side:THREE.DoubleSide, depthWrite:false, envMapIntensity:2.5});
+const lat = (pts, seg, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), mat);
+const redraws = [];
+
+// логотип-наклейка на цилиндрической части
+function decal(rt, rb, y, h, arc){
+  const w = 1024, hh = Math.round(w * h / (arc * (rt + rb) / 2)), [c, g] = mkCanvas(w, hh), t = tex(c);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 64, 1, true, -arc / 2, arc), new THREE.MeshStandardMaterial({map:t, transparent:true, roughness:.5, envMapIntensity:.5, polygonOffset:true, polygonOffsetFactor:-2}));
+  m.position.y = y;
+  m.userData.draw = ink => { g.clearRect(0, 0, w, hh); drawLogo(g, w * .46, hh * .38, w / 560, ink, '#f4c542'); g.fillStyle = ink; g.textAlign = 'center'; g.font = `700 ${w * .1}px Fraunces, Georgia, serif`; g.fillText('Le Lo Coffee', w / 2, hh * .88); t.needsUpdate = true; };
+  m.userData.draw('#2a1a0a'); return m;
+}
+const lum = c => { const o = {}; new THREE.Color(c).getHSL(o); return o.l; };
+
+function paperCup(base, ink, foam, lidCol){
+  const g = new THREE.Group(), [c, x] = mkCanvas(2048, 910), t = tex(c);
+  const draw = () => { x.fillStyle = base; x.fillRect(0, 0, 2048, 910);
+    for (let i = 0; i < 9000; i++){ x.fillStyle = `rgba(${Math.random()<.5?'90,55,25':'255,225,180'},${Math.random()*.06})`; x.fillRect(Math.random()*2048, Math.random()*910, 2+Math.random()*3, 1+Math.random()*2); }
+    [0, 2048].forEach(px => { drawLogo(x, px, 360, 2, ink, foam); x.fillStyle = ink; x.textAlign = 'center'; x.font = '700 120px Fraunces, Georgia, serif'; x.fillText('Le Lo', px, 650); x.fillText('Coffee', px, 780); });
+    t.needsUpdate = true; };
+  draw(); redraws.push(draw);
+  const prof = []; for (let i = 0; i <= 16; i++){ const k = i / 16; prof.push(new THREE.Vector2(.72 + .28 * k, -1.2 + 2.4 * k)); }
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 128), new THREE.MeshStandardMaterial({map:t, roughness:.8, envMapIntensity:.35, side:THREE.DoubleSide})));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(v => new THREE.Vector2(v.x - .04, v.y)), 64), new THREE.MeshStandardMaterial({color:0xf5efe6, roughness:.7, side:THREE.BackSide})));
+  const bs = new THREE.Mesh(new THREE.CylinderGeometry(.7, .69, .22, 64, 1, true), std(0xf5efe6, .6)); bs.position.y = -1.28; g.add(bs);
+  const lid = new THREE.Group(), lm = new THREE.MeshPhysicalMaterial({color:lidCol, roughness:.35, clearcoat:.6, side:THREE.DoubleSide});
+  lid.add(lat([[1.12,0],[1.12,.1],[1.06,.12],[1.02,.2],[.99,.2],[.99,.26],[.84,.26],[.8,.3],[.2,.3],[.18,.28]], 128, lm));
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .22), lm); tab.position.set(-.45, .34, -.2); tab.rotation.y = .5; lid.add(tab);
+  const sip = new THREE.Mesh(new THREE.TorusGeometry(.17, .03, 8, 32), lm); sip.rotation.x = Math.PI / 2; sip.position.set(.35, .3, .1); lid.add(sip);
+  lid.position.y = 1.17; g.add(lid); return {g};
+}
+function mug(){
+  const g = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({color:0xf3e7d3, roughness:.18, clearcoat:1, clearcoatRoughness:.05, side:THREE.DoubleSide});
+  g.add(lat([[0,-1.2],[.8,-1.2],[.93,-1.12],[1,-.8],[1.05,0],[1.06,.9],[1.04,1.15],[1,1.2],[.94,1.15],[.93,.9],[.9,-.8],[0,-.9]], 128, m));
+  const h = new THREE.Mesh(new THREE.TorusGeometry(.5, .11, 24, 64, Math.PI), m); h.rotation.z = -Math.PI / 2; h.position.set(1.0, .15, 0); g.add(h);
+  const cf = new THREE.Mesh(new THREE.CircleGeometry(.91, 64), new THREE.MeshStandardMaterial({map:latTex, roughness:.25})); cf.rotation.x = -Math.PI / 2; cf.position.y = .93; g.add(cf);
+  const d = decal(1.07, 1.07, .35, 1.0, 1.6); g.add(d);
+  return {g, set:c => { m.color.set(c); d.userData.draw(lum(c) > .5 ? '#2a1a0a' : '#f3e7d3'); }};
+}
+const R1 = y => .72 + (y + 1.2) * .09;
+function glassCup(){
+  const g = new THREE.Group();
+  g.add(lat([[0,-1.2],[.72,-1.2],[.74,-1.1],[R1(1.3),1.3],[R1(1.3)-.05,1.3],[.7,-1.05],[0,-1.05]], 128, gl(0xffffff, .3)));
+  [[-1.0,-.1,'#2b1408'],[-.1,.7,'#c9a074'],[.7,1.22,'#f6ead7']].forEach(([a, b, c]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(R1(b) - .06, R1(a) - .06, b - a, 64), std(c, .35)); m.position.y = (a + b) / 2; g.add(m); });
+  return {g};
+}
+const R2 = y => .74 + (y + 1.2) * .11;
+function tumbler(){
+  const g = new THREE.Group(), bm = std(0x1d1d1d, .35, .7, 1.3), steel = std(0xc9c9c9, .25, .9, 1.5);
+  g.add(lat([[0,-1.25],[.7,-1.25],[.76,-1.2],[.9,.9],[.93,1.1]], 128, bm));
+  g.add(lat([[0,1.45],[.5,1.45],[.6,1.38],[.94,1.3],[.97,1.15],[.93,1.08]], 128, steel));
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(.45, .1, .22), std(0xf4c542, .4)); tb.position.set(.3, 1.5, .15); tb.rotation.y = -.4; g.add(tb);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(.805, .8, .14, 64, 1, true), std(0xf4c542, .4)); band.position.y = -.7; g.add(band);
+  const d = decal(.885, .832, .2, .8, 1.4); d.userData.draw('#f3e7d3'); g.add(d);
+  return {g, set:c => { bm.color.set(c); d.userData.draw(lum(c) > .5 ? '#2a1a0a' : '#f3e7d3'); }};
+}
+function iced(){
+  const g = new THREE.Group();
+  g.add(lat([[0,-1.2],[.74,-1.2],[R2(1.2),1.2],[R2(1.2)-.04,1.2],[.7,-1.14],[0,-1.14]], 128, gl(0xffffff, .3)));
+  [[-1.1,.1,'#2b1408'],[.1,.85,'#b88458']].forEach(([a, b, c]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(R2(b) - .06, R2(a) - .06, b - a, 64), std(c, .35)); m.position.y = (a + b) / 2; g.add(m); });
+  for (let i = 0; i < 6; i++){ const ic = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, .4), gl(0xdff4ff, .6)); const a = i * 1.05; ic.position.set(Math.cos(a) * .42, .82 + (i % 2) * .22, Math.sin(a) * .42); ic.rotation.set(a, a * 2, a * .5); g.add(ic); }
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.04, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), gl(0xffffff, .22)); dome.scale.y = .5; dome.position.y = 1.2; g.add(dome);
+  const rm = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, .1, 64), gl(0xffffff, .35)); rm.position.y = 1.2; g.add(rm);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.6, 16), std(0xf4c542, .4)); st.position.set(.2, .9, .05); st.rotation.z = -.1; g.add(st);
+  return {g};
+}
+
+const V = [
+  {n:'Капучино to go', d:'Классика в крафтовом стакане с чёрной крышкой. Удобно взять с собой.', p:75, s:'350 мл', b:() => paperCup('#c4915a', '#120c08', '#c8955a', 0x0e0e0e)},
+  {n:'Утёнок Le Lo', d:'Фирменный латте с мёдом и корицей в белом стакане с жёлтым утёнком.', p:110, s:'300 мл', b:() => paperCup('#fbf7ef', '#2a1a0a', '#f4c542', 0xfbf7ef)},
+  {n:'Раф в кружке', d:'Для тех, кто остаётся: тёплая керамическая кружка с логотипом.', p:95, s:'300 мл', b:mug, sw:['#f3e7d3', '#f4c542', '#2b2b2b', '#7ea08a']},
+  {n:'Латте макиато', d:'Слои эспрессо, молока и пенки в высоком стеклянном бокале.', p:95, s:'300 мл', b:glassCup},
+  {n:'Кофе в термостакане', d:'Держит тепло до шести часов. Со своим стаканом доливаем со скидкой.', p:130, s:'450 мл', b:tumbler, sw:['#1d1d1d', '#f3e7d3', '#3a5a4a', '#c8955a']},
+  {n:'Айс-латте', d:'Холодный кофе со льдом и молоком в прозрачном стакане с соломинкой.', p:90, s:'400 мл', b:iced}
+];
+
+const grid = document.getElementById('pgrid'), cards = [];
+V.forEach(v => {
+  const el = document.createElement('article'); el.className = 'pcard';
+  el.innerHTML = `<div class="view"><canvas width="${W}" height="${W}" aria-label="3D-модель: ${v.n}"></canvas><span class="tip">↻ вращайте</span></div><div class="pi"><h3>${v.n}</h3><p>${v.d}</p><div class="sw"></div><div class="row"><span class="price">${v.p} ${CUR}</span><span class="size">${v.s}</span></div></div>`;
+  grid.appendChild(el);
+  const built = v.b(), pivot = new THREE.Group(); pivot.add(built.g);
+  built.g.position.y = -1.3 - new THREE.Box3().setFromObject(built.g).min.y; // ставим на «пол»
+  pivot.visible = false; s2.add(pivot);
+  const cv = el.querySelector('canvas'), c = {el, pivot, ctx:cv.getContext('2d'), rot:-.5, vel:0, tilt:.1, tiltT:.1, drag:false, vis:false, lx:0, ly:0, lt:0};
+  if (v.sw){
+    const box = el.querySelector('.sw');
+    v.sw.forEach((col, i) => { const b = document.createElement('button'); b.style.background = col; b.setAttribute('aria-label', 'Цвет ' + col); if (!i) b.className = 'on';
+      b.onclick = () => { box.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); built.set(col); }; box.appendChild(b); });
+    built.set(v.sw[0]);
+  }
+  cv.addEventListener('pointerdown', e => { c.drag = true; c.lx = e.clientX; c.ly = e.clientY; c.lt = performance.now(); cv.setPointerCapture(e.pointerId); el.querySelector('.tip').style.opacity = 0; });
+  cv.addEventListener('pointermove', e => { if (!c.drag) return; const now = performance.now(), dt = Math.max(.008, (now - c.lt) / 1000), dx = e.clientX - c.lx; c.rot += dx * .012; c.vel = Math.max(-9, Math.min(9, dx * .012 / dt));
+    if (e.pointerType === 'mouse') c.tiltT = Math.max(-.3, Math.min(.5, c.tiltT + (e.clientY - c.ly) * .004));
+    c.lx = e.clientX; c.ly = e.clientY; c.lt = now; });
+  const up = () => { c.drag = false; c.tiltT = .1; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  new IntersectionObserver(es => es.forEach(en => c.vis = en.isIntersecting), {rootMargin:'120px'}).observe(el);
+  cards.push(c);
+});
+document.fonts.load('700 100px Fraunces').then(() => redraws.forEach(f => f()));
+
+let last = performance.now();
+(function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  cards.forEach(c => {
+    if (!c.vis) return;
+    if (!c.drag){ c.vel *= Math.pow(.08, dt); c.rot += (c.vel + .45) * dt; }
+    c.tilt += (c.tiltT - c.tilt) * Math.min(1, dt * 6);
+    c.pivot.rotation.set(c.tilt, c.rot, 0); c.pivot.visible = true;
+    r2.render(s2, cam); c.pivot.visible = false;
+    c.ctx.clearRect(0, 0, W, W); c.ctx.drawImage(r2.domElement, 0, 0, W, W);
+  });
+})(last);
+})();
+</script>
+</body>
+</html>
